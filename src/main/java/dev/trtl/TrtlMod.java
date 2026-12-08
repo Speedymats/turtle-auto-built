@@ -1,92 +1,48 @@
-package dev.trtl.modules;
+package dev.trtl;
 
-import dev.trtl.TrtlConfig;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.trtl.gui.TrtlPanel;
+import dev.trtl.modules.AutoEat;
+import dev.trtl.modules.PearlRescue;
+import dev.trtl.modules.XpMender;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
-/**
- * Repariert das Werkzeug in der Haupthand mit XP-Flaschen.
- * Die Flasche wird aus der Nebenhand geworfen (Mending repariert Items in Haupt-/Nebenhand/Rüstung).
- * Ablauf: Flasche per Inventar-Swap in die Nebenhand, werfen bis voll, zurücktauschen.
- */
-public final class XpMender {
-    private XpMender() {}
+public class TrtlMod implements ClientModInitializer {
+    public static final String MOD_ID = "trtl";
 
-    private static boolean active = false;
-    private static int swappedFromMenuSlot = -1;
-    private static int cooldown = 0;
+    private static KeyMapping openPanel;
 
-    public static boolean tick(Minecraft mc, LocalPlayer p) {
-        if (!TrtlConfig.xpMender) {
-            finish(mc, p);
-            return false;
-        }
+    @Override
+    public void onInitializeClient() {
+        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        openPanel = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.trtl.panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 
-        ItemStack tool = p.getMainHandItem();
-        boolean toolOk = tool.isDamageableItem() && hasMending(tool);
-
-        if (!active) {
-            if (!toolOk || remaining(tool) >= TrtlConfig.menderBelowPercent) return false;
-            if (p.containerMenu != p.inventoryMenu) return false; // nicht mitten in einem Container
-            int menuSlot = findBottleMenuSlot(p);
-            if (menuSlot < 0) return false;
-            swapToOffhand(mc, p, menuSlot);
-            swappedFromMenuSlot = menuSlot;
-            active = true;
-            cooldown = 2;
-            return true;
-        }
-
-        // aktiv
-        if (!toolOk || remaining(tool) >= TrtlConfig.menderStopPercent || !p.getOffhandItem().is(Items.EXPERIENCE_BOTTLE)) {
-            finish(mc, p);
-            return false;
-        }
-
-        if (cooldown-- <= 0) {
-            p.setXRot(90f); // nach unten schauen: Orbs landen direkt am Spieler
-            mc.gameMode.useItem(p, InteractionHand.OFF_HAND);
-            p.swing(InteractionHand.OFF_HAND);
-            cooldown = TrtlConfig.menderThrowIntervalTicks;
-        }
-        return true;
+        ClientTickEvents.END_CLIENT_TICK.register(TrtlMod::tick);
     }
 
-    private static void finish(Minecraft mc, LocalPlayer p) {
-        if (!active) return;
-        // Zurücktauschen (falls noch etwas in der Nebenhand liegt)
-        if (swappedFromMenuSlot >= 0 && p.containerMenu == p.inventoryMenu) {
-            swapToOffhand(mc, p, swappedFromMenuSlot);
+    private static void tick(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level == null || mc.gameMode == null) return;
+
+        while (openPanel.consumeClick()) {
+            mc.setScreenAndShow(new TrtlPanel());
         }
-        swappedFromMenuSlot = -1;
-        active = false;
-    }
 
-    private static float remaining(ItemStack s) {
-        return 1f - (float) s.getDamageValue() / (float) s.getMaxDamage();
-    }
+        // Priorität: Überleben > Essen > Reparieren > Bauen.
+        // Wenn ein Modul aktiv ist, wird der Auto-Build pausiert.
+        boolean busy = PearlRescue.tick(mc, p)
+                || AutoEat.tick(mc, p)
+                || XpMender.tick(mc, p);
 
-    private static boolean hasMending(ItemStack s) {
-        return s.getEnchantments().keySet().stream().anyMatch(h -> h.is(Enchantments.MENDING));
-    }
-
-    /** Menü-Slot-Index im Spieler-Inventar: Hotbar = 36..44, Hauptinventar = 9..35. */
-    private static int findBottleMenuSlot(LocalPlayer p) {
-        for (int i = 0; i < 36; i++) {
-            if (p.getInventory().getItem(i).is(Items.EXPERIENCE_BOTTLE)) {
-                return i < 9 ? i + 36 : i;
-            }
-        }
-        return -1;
-    }
-
-    /** Button 40 = Tausch mit der Nebenhand (wie Taste F im Inventar). */
-    private static void swapToOffhand(Minecraft mc, LocalPlayer p, int menuSlot) {
-        mc.gameMode.handleContainerInput(p.inventoryMenu.containerId, menuSlot, 40, ContainerInput.SWAP, p);
+        AutoBuildController.setPaused(busy);
+        AutoBuildController.tick(mc, p);
     }
 }
