@@ -4,7 +4,7 @@ import dev.trtl.TrtlConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -87,6 +87,6 @@ public final class XpMender {
 
     /** Button 40 = Tausch mit der Nebenhand (wie Taste F im Inventar). */
     private static void swapToOffhand(Minecraft mc, LocalPlayer p, int menuSlot) {
-        mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, menuSlot, 40, ClickType.SWAP, p);
+        mc.gameMode.handleContainerInput(p.inventoryMenu.containerId, menuSlot, 40, ContainerInput.SWAP, p);
     }
 }
