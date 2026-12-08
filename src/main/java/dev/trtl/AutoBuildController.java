@@ -2,13 +2,12 @@ package dev.trtl;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 
 /**
  * Steuert Baritone über dessen Chat-Befehle (#build, #sel, #pause, #stop ...).
  * Vorteil: keine Abhängigkeit zu Baritone im Code, es muss nur die Baritone-Mod im Profil liegen.
  *
- * TODO (später): Shulker-Nachschub, Lava/Wasser zubauen, Fertig-Erkennung.
+ * TODO (später): Material aus Kisten holen, Lava/Wasser zubauen, Fertig-Erkennung.
  */
 public final class AutoBuildController {
     private AutoBuildController() {}
@@ -49,7 +48,6 @@ public final class AutoBuildController {
         if (mode == Mode.BUILD) {
             String name = schematicName.trim();
             if (name.isEmpty()) {
-                info(p, "Trtl: Bitte erst den Schematic-Dateinamen eingeben (Ordner 'schematics').");
                 return;
             }
             send(p, "#set buildInLayers " + layers);
@@ -91,14 +89,10 @@ public final class AutoBuildController {
     }
 
     public static void tick(Minecraft mc, LocalPlayer p) {
-        // Platzhalter: hier kommt später Shulker-Logik und Fertig-Erkennung hin.
+        // Platzhalter: hier kommt später die Kisten-Logik und Fertig-Erkennung hin.
     }
 
     private static void send(LocalPlayer p, String message) {
         p.connection.sendChat(message);
-    }
-
-    private static void info(LocalPlayer p, String text) {
-        p.displayClientMessage(Component.literal(text), false);
     }
 }
