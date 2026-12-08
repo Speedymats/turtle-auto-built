@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "trtl",
+  "version": "${version}",
+  "name": "Trtl Core",
+  "description": "Quality-of-Life Mod für den Trtl Client: Auto-Build, Auto-Essen, Enderperlen-Rettung, XP-Mender.",
+  "authors": ["Trtl"],
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.trtl.TrtlMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
