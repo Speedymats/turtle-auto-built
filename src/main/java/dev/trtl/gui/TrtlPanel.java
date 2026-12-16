@@ -6,11 +6,13 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Cleanes Panel für Auto-Build. Öffnen mit rechter Shift-Taste. */
+/** Panel für Auto-Build. Öffnen mit rechter Shift-Taste. */
 public class TrtlPanel extends Screen {
     private Button startButton;
     private Button modeButton;
     private Button layerButton;
+    private Button orderButton;
+    private Button patternButton;
 
     public TrtlPanel() {
         super(Component.literal("Trtl"));
@@ -18,11 +20,11 @@ public class TrtlPanel extends Screen {
 
     @Override
     protected void init() {
-        int w = 160;
+        int w = 170;
         int h = 20;
-        int gap = 24;
+        int gap = 22;
         int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - 84;
+        int y = this.height / 2 - 110;
 
         EditBox nameBox = new EditBox(this.font, x, y, w, h, Component.literal("Schematic"));
         nameBox.setHint(Component.literal("Datei, z. B. farm.litematic"));
@@ -56,13 +58,28 @@ public class TrtlPanel extends Screen {
         }).bounds(x, y + gap * 4, w, h).build();
         addRenderableWidget(layerButton);
 
+        orderButton = Button.builder(orderLabel(), b -> {
+            AutoBuildController.toggleClearOrder();
+            b.setMessage(orderLabel());
+        }).bounds(x, y + gap * 5, w, h).build();
+        addRenderableWidget(orderButton);
+
+        patternButton = Button.builder(patternLabel(), b -> {
+            AutoBuildController.toggleClearPattern();
+            b.setMessage(patternLabel());
+        }).bounds(x, y + gap * 6, w, h).build();
+        addRenderableWidget(patternButton);
+
         addRenderableWidget(Button.builder(Component.literal("Abbau: Punkt 1"),
-                b -> AutoBuildController.setSelectionPoint(1)).bounds(x, y + gap * 5, w / 2 - 2, h).build());
+                b -> AutoBuildController.setSelectionPoint(1)).bounds(x, y + gap * 7, w / 2 - 2, h).build());
         addRenderableWidget(Button.builder(Component.literal("Abbau: Punkt 2"),
-                b -> AutoBuildController.setSelectionPoint(2)).bounds(x + w / 2 + 2, y + gap * 5, w / 2 - 2, h).build());
+                b -> AutoBuildController.setSelectionPoint(2)).bounds(x + w / 2 + 2, y + gap * 7, w / 2 - 2, h).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Marker löschen"),
+                b -> AutoBuildController.clearMarkers()).bounds(x, y + gap * 8, w, h).build());
 
         addRenderableWidget(Button.builder(Component.literal("Schließen"),
-                b -> this.onClose()).bounds(x, y + gap * 6, w, h).build());
+                b -> this.onClose()).bounds(x, y + gap * 9, w, h).build());
     }
 
     private static Component startLabel() {
@@ -75,5 +92,15 @@ public class TrtlPanel extends Screen {
 
     private static Component layerLabel() {
         return Component.literal("Layer-Bau: " + (AutoBuildController.isLayers() ? "An" : "Aus"));
+    }
+
+    private static Component orderLabel() {
+        return Component.literal("Abbau: " + (AutoBuildController.getClearOrder() == AutoBuildController.ClearOrder.TOP_DOWN
+                ? "Von oben" : "Drill (2. Layer)"));
+    }
+
+    private static Component patternLabel() {
+        return Component.literal("Muster: " + (AutoBuildController.getClearPattern() == AutoBuildController.ClearPattern.ROWS
+                ? "Reihen" : "Ringe (außen→innen)"));
     }
 }
