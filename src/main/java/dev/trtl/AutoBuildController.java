@@ -44,6 +44,8 @@ public final class AutoBuildController {
     private static Mode mode = Mode.BUILD;
     private static ClearOrder clearOrder = ClearOrder.TOP_DOWN;
     private static ClearPattern clearPattern = ClearPattern.SPIRAL3;
+    /** Spirale: erste Strecke entlang X (true) oder entlang Z (false). */
+    private static boolean spiralFirstAlongX = false;
 
     /** Dateiname der Schematic im Ordner "schematics", mit Endung (z. B. farm.litematic). */
     public static String schematicName = "";
@@ -79,6 +81,16 @@ public final class AutoBuildController {
     public static Mode getMode() { return mode; }
     public static ClearOrder getClearOrder() { return clearOrder; }
     public static ClearPattern getClearPattern() { return clearPattern; }
+    public static boolean isSpiralFirstAlongX() { return spiralFirstAlongX; }
+
+    public static BlockPos getPoint1() { return point1; }
+    public static BlockPos getPoint2() { return point2; }
+    public static BlockPos getStorage1() { return storage1; }
+    public static BlockPos getStorage2() { return storage2; }
+
+    public static void toggleSpiralAxis() {
+        spiralFirstAlongX = !spiralFirstAlongX;
+    }
 
     public static void toggleMode() {
         mode = (mode == Mode.BUILD) ? Mode.CLEAR : Mode.BUILD;
@@ -348,7 +360,14 @@ public final class AutoBuildController {
         if (point1.getX() > point2.getX()) Collections.reverse(xs);
         if (point1.getZ() > point2.getZ()) Collections.reverse(zs);
 
-        List<int[]> order = spiralOrder(xs.size(), zs.size());
+        List<int[]> order;
+        if (spiralFirstAlongX) {
+            order = spiralOrder(xs.size(), zs.size());
+        } else {
+            // erste Strecke entlang Z: Raster vertauschen und Paare zurücktauschen
+            order = new ArrayList<>();
+            for (int[] ab : spiralOrder(zs.size(), xs.size())) order.add(new int[]{ab[1], ab[0]});
+        }
         for (int y = maxY; y >= minY; y--) {
             for (int[] ij : order) {
                 targets.add(new BlockPos(xs.get(ij[0]), y, zs.get(ij[1])));
