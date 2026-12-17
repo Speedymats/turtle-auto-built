@@ -5,10 +5,15 @@ import dev.trtl.TrtlConfig;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /** Panel für Auto-Build (links) und Schalter/Lager (rechts). Öffnen mit rechter Shift-Taste. */
 public class TrtlPanel extends Screen {
+    private Button point1Button;
+    private Button point2Button;
+    private Button storage1Button;
+    private Button storage2Button;
 
     public TrtlPanel() {
         super(Component.literal("Trtl"));
@@ -63,13 +68,22 @@ public class TrtlPanel extends Screen {
             b.setMessage(patternLabel());
         }).bounds(xl, y + gap * 6, w, h).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Abbau: Punkt 1"),
-                b -> AutoBuildController.setSelectionPoint(1)).bounds(xl, y + gap * 7, w / 2 - 2, h).build());
-        addRenderableWidget(Button.builder(Component.literal("Abbau: Punkt 2"),
-                b -> AutoBuildController.setSelectionPoint(2)).bounds(xl + w / 2 + 2, y + gap * 7, w / 2 - 2, h).build());
+        point1Button = Button.builder(markerLabel("Abbau 1", AutoBuildController.getPoint1()), b -> {
+            AutoBuildController.setSelectionPoint(1);
+            refreshLabels();
+        }).bounds(xl, y + gap * 7, w, h).build();
+        addRenderableWidget(point1Button);
 
-        addRenderableWidget(Button.builder(Component.literal("Marker löschen"),
-                b -> AutoBuildController.clearMarkers()).bounds(xl, y + gap * 8, w, h).build());
+        point2Button = Button.builder(markerLabel("Abbau 2", AutoBuildController.getPoint2()), b -> {
+            AutoBuildController.setSelectionPoint(2);
+            refreshLabels();
+        }).bounds(xl, y + gap * 8, w, h).build();
+        addRenderableWidget(point2Button);
+
+        addRenderableWidget(Button.builder(Component.literal("Abbau-Marker löschen"), b -> {
+            AutoBuildController.clearMarkers();
+            refreshLabels();
+        }).bounds(xl, y + gap * 9, w, h).build());
 
         // ---------- rechts: Schalter und Lager ----------
         addRenderableWidget(Button.builder(toggleLabel("Auto-Essen", TrtlConfig.autoEat), b -> {
@@ -87,20 +101,51 @@ public class TrtlPanel extends Screen {
             b.setMessage(toggleLabel("Perlen-Rettung", TrtlConfig.pearlRescue));
         }).bounds(xr, y + gap * 2, w, h).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Lager: Punkt 1"),
-                b -> AutoBuildController.setStoragePoint(1)).bounds(xr, y + gap * 4, w / 2 - 2, h).build());
-        addRenderableWidget(Button.builder(Component.literal("Lager: Punkt 2"),
-                b -> AutoBuildController.setStoragePoint(2)).bounds(xr + w / 2 + 2, y + gap * 4, w / 2 - 2, h).build());
+        addRenderableWidget(Button.builder(axisLabel(), b -> {
+            AutoBuildController.toggleSpiralAxis();
+            b.setMessage(axisLabel());
+        }).bounds(xr, y + gap * 3, w, h).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Lager löschen"),
-                b -> AutoBuildController.clearStorage()).bounds(xr, y + gap * 5, w, h).build());
+        storage1Button = Button.builder(markerLabel("Lager 1", AutoBuildController.getStorage1()), b -> {
+            AutoBuildController.setStoragePoint(1);
+            refreshLabels();
+        }).bounds(xr, y + gap * 4, w, h).build();
+        addRenderableWidget(storage1Button);
+
+        storage2Button = Button.builder(markerLabel("Lager 2", AutoBuildController.getStorage2()), b -> {
+            AutoBuildController.setStoragePoint(2);
+            refreshLabels();
+        }).bounds(xr, y + gap * 5, w, h).build();
+        addRenderableWidget(storage2Button);
+
+        addRenderableWidget(Button.builder(Component.literal("Lager-Marker löschen"), b -> {
+            AutoBuildController.clearStorage();
+            refreshLabels();
+        }).bounds(xr, y + gap * 6, w, h).build());
 
         addRenderableWidget(Button.builder(Component.literal("Schließen"),
-                b -> this.onClose()).bounds(xr, y + gap * 8, w, h).build());
+                b -> this.onClose()).bounds(xr, y + gap * 9, w, h).build());
+    }
+
+    private void refreshLabels() {
+        point1Button.setMessage(markerLabel("Abbau 1", AutoBuildController.getPoint1()));
+        point2Button.setMessage(markerLabel("Abbau 2", AutoBuildController.getPoint2()));
+        storage1Button.setMessage(markerLabel("Lager 1", AutoBuildController.getStorage1()));
+        storage2Button.setMessage(markerLabel("Lager 2", AutoBuildController.getStorage2()));
+    }
+
+    /** Zeigt die gespeicherte Position direkt im Knopf an, damit man sieht, dass der Marker gesetzt ist. */
+    private static Component markerLabel(String name, BlockPos pos) {
+        if (pos == null) return Component.literal(name + ": hier setzen");
+        return Component.literal(name + ": " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
     }
 
     private static Component toggleLabel(String name, boolean on) {
         return Component.literal(name + ": " + (on ? "An" : "Aus"));
+    }
+
+    private static Component axisLabel() {
+        return Component.literal("Spirale startet entlang: " + (AutoBuildController.isSpiralFirstAlongX() ? "X" : "Z"));
     }
 
     private static Component startLabel() {
